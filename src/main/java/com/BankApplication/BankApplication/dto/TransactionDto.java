@@ -4,6 +4,8 @@ package com.BankApplication.BankApplication.dto;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Date;
 
 @Builder
 @Getter
@@ -16,4 +18,5 @@ public class TransactionDto {
     private BigDecimal amount;
     private String accountNumber;
     private String status;
+    private LocalDate createdAt;
 }

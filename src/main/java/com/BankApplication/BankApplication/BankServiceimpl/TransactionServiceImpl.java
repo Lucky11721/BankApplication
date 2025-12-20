@@ -7,6 +7,8 @@ import com.BankApplication.BankApplication.repository.TransactionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+
 @Service
 public class TransactionServiceImpl implements TransactionService {
 
@@ -20,8 +22,10 @@ public class TransactionServiceImpl implements TransactionService {
                 .accountNumber(transactionDto.getAccountNumber())
                 .amount(transactionDto.getAmount())
                 .status("Success")
+                .createdAt(LocalDate.now())
                 .build();
         transactionRepository.save((transaction));
         System.out.println("Transaction completed succesfully");
     }
+
 }

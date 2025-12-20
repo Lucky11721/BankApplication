@@ -14,4 +14,5 @@ import java.math.BigDecimal;
 public class CreditDebitRequest {
     private String accountNumber;
     private BigDecimal amount;
+    private String otp;
 }

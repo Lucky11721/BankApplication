@@ -16,4 +16,5 @@ public class TransferRequest {
     private String senderAccountNumber;
     private String receiverAccountNumber;
     private BigDecimal amount;
+    private String otp;
 }

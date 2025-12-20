@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Date;
 
 @Data
 @Builder
@@ -22,4 +24,6 @@ public class Transaction {
     private BigDecimal amount;
     private String accountNumber;
     private String status;
+    private LocalDate createdAt;
+
 }
