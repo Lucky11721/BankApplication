@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Banking Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f7f6; padding-bottom: 50px; }
+        .card { margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .response-console {
+            background-color: #212529; color: #00ff00; padding: 15px;
+            border-radius: 5px; font-family: monospace; height: 200px; overflow-y: auto;
+            margin-bottom: 20px;
+        }
+        .section-title { margin-top: 30px; margin-bottom: 15px; border-bottom: 2px solid #ddd; padding-bottom: 5px;}
+    </style>
+</head>
+<body>
+
+<div class="container mt-4">
+    <h1 class="text-center mb-4">Enterprise Banking Portal</h1>
+
+    <div class="row">
+        <div class="col-12">
+            <h4>Server Response Console</h4>
+            <div id="consoleOutput" class="response-console">Waiting for actions...</div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <h3 class="section-title">1. Authentication</h3>
+
+            <div class="card card-body">
+                <h5>Login (Step 1)</h5>
+                <input type="email" id="loginEmail" class="form-control mb-2" placeholder="Email">
+                <input type="password" id="loginPass" class="form-control mb-2" placeholder="Password">
+                <button onclick="login()" class="btn btn-primary">Login & Get OTP</button>
+            </div>
+
+            <div class="card card-body">
+                <h5>Verify Login OTP (Step 2)</h5>
+                <input type="text" id="verifyEmail" class="form-control mb-2" placeholder="Email">
+                <input type="text" id="verifyOtp" class="form-control mb-2" placeholder="6-digit OTP">
+                <button onclick="verifyLoginOtp()" class="btn btn-success">Verify & Start Session</button>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <h3 class="section-title">2. Account Registration</h3>
+            <div class="card card-body">
+                <h5>Request Registration OTPs</h5>
+                <input type="email" id="regEmail" class="form-control mb-2" placeholder="Email">
+                <input type="text" id="regPhone" class="form-control mb-2" placeholder="Phone Number">
+                <button onclick="sendRegOtp()" class="btn btn-secondary">Send OTPs</button>
+
+                <hr>
+                <h5>Complete Registration</h5>
+                <input type="text" id="regFirst" class="form-control mb-2" placeholder="First Name">
+                <input type="text" id="regLast" class="form-control mb-2" placeholder="Last Name">
+                <input type="password" id="regPass" class="form-control mb-2" placeholder="Password">
+                <input type="text" id="regEmailOtp" class="form-control mb-2" placeholder="Email OTP">
+                <input type="text" id="regPhoneOtp" class="form-control mb-2" placeholder="Phone OTP">
+                <button onclick="createAccount()" class="btn btn-success">Create Account</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <h3 class="section-title">3. Standard Operations</h3>
+
+            <div class="card card-body">
+                <h5>Account Enquiries</h5>
+                <input type="text" id="enquiryAccount" class="form-control mb-2" placeholder="Account Number">
+                <button onclick="checkBalance()" class="btn btn-info mb-2">Check Balance (Secure)</button>
+                <button onclick="checkName()" class="btn btn-outline-info">Check Name</button>
+            </div>
+
+            <div class="card card-body">
+                <h5>Credit Money (Deposit)</h5>
+                <input type="text" id="creditAccount" class="form-control mb-2" placeholder="Account Number">
+                <input type="number" id="creditAmount" class="form-control mb-2" placeholder="Amount">
+                <button onclick="creditMoney()" class="btn btn-warning">Credit Amount</button>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <h3 class="section-title">4. Secure Transactions</h3>
+
+            <div class="card card-body">
+                <h5>Request Transaction OTP</h5>
+                <input type="text" id="txnAccount" class="form-control mb-2" placeholder="Your Account Number">
+                <button onclick="sendTxnOtp()" class="btn btn-danger mb-3">Send SMS OTP</button>
+
+                <h5>Execute Transfer</h5>
+                <input type="text" id="transferSender" class="form-control mb-2" placeholder="Sender Account">
+                <input type="text" id="transferReceiver" class="form-control mb-2" placeholder="Receiver Account">
+                <input type="number" id="transferAmount" class="form-control mb-2" placeholder="Amount">
+                <input type="text" id="txnOtpHeader" class="form-control mb-2" placeholder="Enter SMS OTP (For X-OTP Header)">
+                <button onclick="transferMoney()" class="btn btn-danger">Transfer Money</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12">
+            <h3 class="section-title">5. Bank Admin Operations</h3>
+            <div class="card card-body bg-light border-dark">
+                <h5>Enable Net Banking (Requires ROLE_BANK_ADMIN)</h5>
+                <div class="d-flex">
+                    <input type="email" id="adminEmailTarget" class="form-control me-2" placeholder="Customer Email">
+                    <button onclick="enableNetbanking()" class="btn btn-dark w-25">Enable Account</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const BASE_URL = 'http://localhost:8082/api';
+
+    // Core function to handle API calls with the secure session cookie
+    async function apiCall(endpoint, method, body = null, headers = {}) {
+        const url = BASE_URL + endpoint;
+        const options = {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+                ...headers
+            },
+            // CRITICAL: This ensures JSESSIONID is sent to Spring Security!
+            credentials: 'include'
+        };
+
+        if (body) {
+            options.body = JSON.stringify(body);
+        }
+
+        try {
+            const response = await fetch(url, options);
+            const text = await response.text();
+
+            try {
+                const json = JSON.parse(text);
+                logToConsole(method + " " + endpoint + "\n" + JSON.stringify(json, null, 2));
+                return json;
+            } catch (e) {
+                logToConsole(method + " " + endpoint + "\n" + text);
+                return text;
+            }
+        } catch (error) {
+            logToConsole("ERROR connecting to " + endpoint + ": " + error.message);
+        }
+    }
+
+    function logToConsole(message) {
+        const consoleDiv = document.getElementById('consoleOutput');
+        const time = new Date().toLocaleTimeString();
+        consoleDiv.innerHTML = `[${time}] ${message}\n\n` + consoleDiv.innerHTML;
+    }
+
+    // --- 1. Auth ---
+    function login() {
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPass').value;
+        apiCall('/auth/login', 'POST', { email, password });
+    }
+
+    function verifyLoginOtp() {
+        const email = document.getElementById('verifyEmail').value;
+        const otp = document.getElementById('verifyOtp').value;
+        apiCall('/auth/verify-otp', 'POST', { email, otp });
+    }
+
+    // --- 2. Registration ---
+    function sendRegOtp() {
+        const email = document.getElementById('regEmail').value;
+        const phoneNumber = document.getElementById('regPhone').value;
+        apiCall('/v1/user/register/send-otp', 'POST', { email, phoneNumber });
+    }
+
+    function createAccount() {
+        const data = {
+            firstName: document.getElementById('regFirst').value,
+            lastName: document.getElementById('regLast').value,
+            email: document.getElementById('regEmail').value,
+            phoneNumber: document.getElementById('regPhone').value,
+            password: document.getElementById('regPass').value,
+            emailOtp: document.getElementById('regEmailOtp').value,
+            phoneOtp: document.getElementById('regPhoneOtp').value,
+            gender: "Not Specified",
+            address: "Not Specified"
+        };
+        apiCall('/v1/user/create', 'POST', data);
+    }
+
+    // --- 3. User Operations ---
+    function checkBalance() {
+        const accountNumber = document.getElementById('enquiryAccount').value;
+        apiCall('/v1/user/balanceEnquiry', 'POST', { accountNumber });
+    }
+
+    function checkName() {
+        const accountNumber = document.getElementById('enquiryAccount').value;
+        apiCall('/v1/user/nameEnquiry', 'POST', { accountNumber });
+    }
+
+    function creditMoney() {
+        const accountNumber = document.getElementById('creditAccount').value;
+        const amount = document.getElementById('creditAmount').value;
+        apiCall('/v1/user/credit', 'POST', { accountNumber, amount });
+    }
+
+    // --- 4. Transactions ---
+    function sendTxnOtp() {
+        const accountNumber = document.getElementById('txnAccount').value;
+        apiCall('/transaction/send-otp', 'POST', { accountNumber });
+    }
+
+    function transferMoney() {
+        const sender = document.getElementById('transferSender').value;
+        const receiver = document.getElementById('transferReceiver').value;
+        const amount = document.getElementById('transferAmount').value;
+        const otp = document.getElementById('txnOtpHeader').value;
+
+        // Notice we pass the OTP in the headers object!
+        apiCall('/transaction/transfer', 'POST',
+            { senderAccountNumber: sender, receiverAccountNumber: receiver, amount: amount },
+            { 'X-OTP': otp }
+        );
+    }
+
+    // --- 5. Admin ---
+    function enableNetbanking() {
+        const email = document.getElementById('adminEmailTarget').value;
+        apiCall(`/bank/enable-netbanking/${email}`, 'PUT');
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
